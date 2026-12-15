@@ -1,22 +1,3 @@
-"""
-def error handler (func error return):
- for each error in func error return:
-  if error == global:
-   can other program run with this? if not and that means the SayFile(My project) program HAS to stop here, then
-   exit the program while giving user a message
-   else if other program could run even incomplete:
-    run those program and as is. Let user know about the incompleteness etc
-  elif error == individual:
-   can other program run with this? if not and that means the SayFile(My project) program HAS to stop here, then
-      exit the program while giving user a message
-      else if other program could run even incomplete:
-       run those program and as is. Let user know about the incompleteness etc
-
-       BATCH 2 
-
-
-"""
-
 from scanner import scan_files
 from classifier import sorted_file
 from comparer import find_duplicates
@@ -29,6 +10,7 @@ import sys
 
 
 keys = ("images", "videos", "documents", "code", "audio", "others")
+
 
 def get_preference(existing_prefs=None, cus_des=True, duplicates=True):
     if existing_prefs:
@@ -66,7 +48,7 @@ def get_preference(existing_prefs=None, cus_des=True, duplicates=True):
 
 def get_path():
     while True:
-        path = input("Please provide your chosen Path : ").strip().strip('"').strip("'")
+        path = input("Please provide your chosen Path: ").strip().strip('"').strip("'")
         if not path:
             print("Path cannot be empty. Please provide a valid path.")
             continue
@@ -75,72 +57,6 @@ def get_path():
             print("Path does not point to a valid directory.")
             continue
         return path
-
-
-user_preference = get_preference()
-user_path = get_path()
-
-scanner_data = scan_files(user_path)
-scanned_files = scanner_data["successful_execution"]
-
-if scanner_data["errors"]:
-    for error in scanner_data["errors"]:
-        print(error["message"])
-
-if not scanned_files:
-    sys.exit("No files to operate.")
-
-sorted_data = sorted_file(scanned_files)
-for error in sorted_data["errors"]:
-    print(error["message"])
-sorted_files = sorted_data["sorted files"]
-
-duplicated_data = find_duplicates(scanned_files)
-for error in duplicated_data["errors"]:
-    print(error["message"])
-duplicated_files = duplicated_data["duplicates"]
-
-while True:
-    plan_data = generate_plan(user_path,sorted_files,user_preference,duplicated_files)
-    if plan_data["errors"]:
-        for error in plan_data["errors"]:
-            print(error["message"])
-            sys.exit("Could not generate a valid plan.")
-    operation = plan_data["operation_files"]
-    preview_data = make_preview(operation)
-
-    if preview_data["Error"]:
-        for error in preview_data["Error"]:
-            print(error["message"])
-        sys.exit("Preview failed. Cannot proceed with execution.")
-
-    while True:
-        user_agreement = input("Do you agree with this plan?").lower().strip()
-        if user_agreement in ['yes','y','ya']:
-            break
-        elif user_agreement in ['no','n','nah']:
-            user_changes = input("What changes do you wish to make? (duplicate / destination / both) : ").lower().strip()
-            words = user_changes.split()
-            run_all = any(w in words for w in ("both", "all"))
-            change_dup = run_all or any(w in user_changes for w in ("dup", "duplicate"))
-            change_des = run_all or any(w in user_changes for w in ("des", "destination", "path"))
-
-            if run_all:
-                user_preference = get_preference(user_preference)
-                break
-            elif change_dup:
-                user_preference = get_preference(user_preference, cus_des=False)
-                break
-            elif change_des:
-                user_preference = get_preference(user_preference, duplicates=False)
-                break
-            else:
-                print("Invalid answer. Please provide a valid answer.")
-        else:
-            print("Invalid answer. Please provide a valid answer of Yes or No.")
-
-    if user_agreement in ['yes','y','ya']:
-        break
 
 
 def user_report(report):
@@ -170,6 +86,72 @@ def dev_report(report):
         for message in report["raw_errors"]:
             print(message)
 
+
+user_preference = get_preference()
+user_path = get_path()
+
+scanner_data = scan_files(user_path)
+for error in scanner_data["errors"]:
+    print(error["message"])
+scanned_files = scanner_data["successful_execution"]
+if not scanned_files:
+    sys.exit("No files to operate.")
+
+sorted_data = sorted_file(scanned_files)
+for error in sorted_data["errors"]:
+    print(error["message"])
+sorted_files = sorted_data["sorted files"]
+if not any(sorted_files.values()):
+    sys.exit("No files could be classified.")
+
+duplicated_data = find_duplicates(scanned_files)
+for error in duplicated_data["errors"]:
+    print(error["message"])
+duplicated_files = duplicated_data["duplicates"]
+
+while True:
+    plan_data = generate_plan(user_path, sorted_files, user_preference, duplicated_files)
+    if plan_data["errors"]:
+        for error in plan_data["errors"]:
+            print(error["message"])
+        sys.exit("Could not generate a valid plan.")
+
+    operation = plan_data["operation_files"]
+    preview_data = make_preview(operation)
+    if preview_data["Error"]:
+        for error in preview_data["Error"]:
+            print(error["message"])
+        sys.exit("Preview failed. Cannot proceed with execution.")
+    for note in preview_data["Notes"]:
+        print(note)
+
+    while True:
+        user_agreement = input("Do you agree with this plan? (yes/no): ").lower().strip()
+        if user_agreement in ["yes", "y", "ya", "ye"]:
+            break
+        elif user_agreement in ["no", "n", "nah"]:
+            user_changes = input("What changes do you wish to make? (duplicate / destination / both): ").lower().strip()
+            words = user_changes.split()
+            run_all = any(w in words for w in ("both", "all"))
+            change_dup = run_all or any(w in user_changes for w in ("dup", "duplicate"))
+            change_des = run_all or any(w in user_changes for w in ("des", "destination", "path"))
+
+            if run_all:
+                user_preference = get_preference(user_preference)
+                break
+            elif change_dup:
+                user_preference = get_preference(user_preference, cus_des=False)
+                break
+            elif change_des:
+                user_preference = get_preference(user_preference, duplicates=False)
+                break
+            else:
+                print("Invalid answer. Please provide a valid answer.")
+        else:
+            print("Invalid answer. Please provide a valid answer of Yes or No.")
+
+    if user_agreement in ["yes", "y", "ya", "ye"]:
+        break
 
 exe_result = execute_plan(operation)
 report_data = report_process(exe_result)

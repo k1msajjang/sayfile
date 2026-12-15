@@ -1,31 +1,23 @@
 from pathlib import Path
 import shutil
 
+
 def create_folders(folders):
     errors = []
     success = []
 
     for folder in folders:
         if not isinstance(folder, (str, Path)) or not str(folder).strip():
-            errors.append({
-                                "message": "The given object is not a valid path.",
-                                "exception": None,
-                                "scope": "Global",
-                                "affected_item": folder,
-                                "must_stop" : True
-                            })
+            errors.append({"message": "The given object is not a valid path.", "exception": None,
+                           "scope": "individual", "affected_item": folder, "must_stop": False})
             continue
         try:
             folder = Path(folder)
             folder.mkdir(parents=True, exist_ok=True)
             success.append(folder)
         except OSError as e:
-            errors.append({
-                                "message": f"Error: str{(e)}.",
-                                "exception": e,
-                                "scope": "Global",
-                                "affected_item": folder
-                            })
+            errors.append({"message": f"Error: {e}.", "exception": e,
+                           "scope": "individual", "affected_item": folder})
 
     return {"error": errors, "success": success}
 
@@ -36,61 +28,33 @@ def move_files(files):
 
     for file in files:
         if not isinstance(file, dict):
-            errors.append({
-                                "message": "The given object is not a valid dict.",
-                                "exception": None,
-                                "scope": "individual",
-                                "affected_item": file,
-                                "must_stop" : False
-                            })
+            errors.append({"message": "The given object is not a valid dict.", "exception": None,
+                           "scope": "individual", "affected_item": file, "must_stop": False})
             continue
 
         source = file.get("source")
         destination = file.get("destination")
-
         if not isinstance(source, (str, Path)) or not str(source).strip():
-            errors.append({
-                                "message": "The Source object is not a path.",
-                                "exception": None,
-                                "scope": "individual",
-                                "affected_item": file,
-                                "must_stop" : False
-                            })
+            errors.append({"message": "The Source object is not a path.", "exception": None,
+                           "scope": "individual", "affected_item": file, "must_stop": False})
             continue
-
         if not isinstance(destination, (str, Path)) or not str(destination).strip():
-            errors.append({
-                                "message": "The Destination object is not a valid Path.",
-                                "exception": None,
-                                "scope": "individual",
-                                "affected_item": file,
-                                "must_stop" : False
-                            })
+            errors.append({"message": "The Destination object is not a valid Path.", "exception": None,
+                           "scope": "individual", "affected_item": file, "must_stop": False})
             continue
 
         try:
             source = Path(source)
             destination = Path(destination)
-
             if destination.exists():
-                errors.append({
-                                "message": f"Destination '{destination}' already exists.",
-                                "exception": None,
-                                "scope": "individual",
-                                "affected_item": file,
-                                "must_stop" : False
-                            })
+                errors.append({"message": f"Destination '{destination}' already exists.", "exception": None,
+                               "scope": "individual", "affected_item": file, "must_stop": False})
                 continue
-
             shutil.move(source, destination)
             success.append(file)
-        except OSError as e:
-            errors.append({
-                                "message": f"Error : {e}",
-                                "exception": e,
-                                "scope": "individual",
-                                "affected_item": file
-                            })
+        except (OSError, TypeError, ValueError) as e:
+            errors.append({"message": f"Error: {e}", "exception": e,
+                           "scope": "individual", "affected_item": file})
 
     return {"error": errors, "success": success}
 
@@ -101,26 +65,16 @@ def delete_files(files):
 
     for file in files:
         if not isinstance(file, (str, Path)) or not str(file).strip():
-            errors.append({
-                                "message": "The given object is not a valid path",
-                                "exception": None,
-                                "scope": "individual",
-                                "affected_item": file,
-                                "must_stop" : False
-                            })
+            errors.append({"message": "The given object is not a valid path.", "exception": None,
+                           "scope": "individual", "affected_item": file, "must_stop": False})
             continue
-
         try:
             file = Path(file)
             file.unlink()
             success.append(file)
-        except OSError as e:
-            errors.append({
-                                "message": f"Error : {e}",
-                                "exception": e,
-                                "scope": "individual",
-                                "affected_item": file
-                            })
+        except (OSError, TypeError, ValueError) as e:
+            errors.append({"message": f"Error: {e}", "exception": e,
+                           "scope": "individual", "affected_item": file})
 
     return {"error": errors, "success": success}
 
@@ -128,7 +82,8 @@ def delete_files(files):
 def execute_plan(plan):
     if not isinstance(plan, dict):
         return {
-            "folders_create": {"success": [], "error": [{"file": plan, "error": "Invalid plan: expected a dictionary."}]},
+            "folders_create": {"success": [], "error": [{"message": "Invalid plan: expected a dictionary.",
+                "exception": None, "scope": "global", "affected_item": plan, "must_stop": True}]},
             "file_delete": {"success": [], "error": []},
             "file_quarantine": {"success": [], "error": []},
             "file_move": {"success": [], "error": []}

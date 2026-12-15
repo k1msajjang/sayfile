@@ -31,11 +31,7 @@ def make_preview(plan):
             notes.append("There is no plan to generate.")
 
     except Exception as e:
-        errors.append({
-                                "message": f"There is an error of {e} in the process of previewing the operation plan.",
-                                "exception": e,
-                                "scope": "global",
-                                "affected_item": None
-                            })
+        errors.append({"message": f"There is an error of {e} in the process of previewing the operation plan.",
+                       "exception": e, "scope": "global", "affected_item": None})
 
     return {"Error": errors, "Notes": notes}
