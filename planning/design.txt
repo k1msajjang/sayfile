@@ -1,0 +1,94 @@
+An organizer that organizes ur files and folders while also removing duplicates.
+Give the program a folder and it will do this (In order):
+- Scan through the files and retrieve their meta-datas
+- Compare and detect duplicates
+- Sort them by extention
+- Ask user if they want to make special folders for each extention categories (Images,Videos,Codes etc)
+- If not, we'll go default on execution.
+- Ask if they'd like their duplicated files to be deleted, quarantined or kept.
+- If del, keep in mind.
+- If qua, keep in mind.
+- If kept, keep in mind.
+- User is given a preview of what their folders would look like.
+- If they agree, execute.
+- Error handling  (Error handling and logs are given back wheter there are errors or ran succesfully.)
+- Handle error
+- Give back log after handling error and executing.
+- If not, they can make manual custamaztions.
+- Got their input for manual customazations.
+- Give other preview , if agree execute and finish.
+- Error handling is same.
+- If no agree repeats until they do.
+
+
+User and Goal : For people with messy data that wants them sortered. Specifically talking, office workers, college students and much more
+Goal is to give them the tool to easily and unstressingly organize their files quickly while giving them power to partially customize their experience.
+
+Boundaries : - Ability = To sort files by their extentions and remove duplicates.
+It could be partially customized, wheter you'd like for it to remove duplicates and or
+to customize where (Like folder names) you'd like to put youre sorted files to be.
+Non-recursive, meaning if u were to select a folder to organize and there are other folders inside that folder, only the original folder would be dealt with.
+Inability = Non-recursive 
+
+
+MVP : Sorting, detecting duplicates, custom where to put the sorted files. Non-recursive
+Non-MVP : Login, Recursive
+
+Programs used : 
+To calculate duplicates = File size & SHA256
+
+Input :
+Initial input = The folder or files that wants to be sorted.
+Sec input = Whether user wish for duplicates to be deleted
+Third input = Wheter user wish to continue with the new-made folder structure.
+n-th input = Changes and customization inputs.
+
+
+Notes : Collision-handling policy, what if duplicate exists in a customed folder user wanted their organized files to be.
+
+
+Duplicate deletion : Size check + Sha256
+Customization : Take it as an argument and pass to functions
+Existing file : Never silently overwrite
+Scanning : Non recursive
+Execution : Scan > Plan > Preview > Confirm > Execute
+Duplicate deletion, moving files and other customization : Only after explicit confirmation
+Error handling :  Log failures and report results. Continue to execute the executeable.
+
+
+Modules:
+- main.py : Application lobby. 
+- config.py : Store user preferences.
+- scanner.py : Scan files for their extension and meta-datas.
+- comparer.py : Compare and decide whether duplicate exists.
+- classifier.py : Classify files based on extensions.
+- planner.py : Plan operation based on analysis and preferences.
+- preview.py : Generate preview.
+- executer.py : Execute everything once explicit permission is given from user.
+- reporter.py : Show message after executing including errors.
+
+Data flow :
+main.py takes care of the application interface and user input handling.s
+main.py asks the user for their preferences. The preferences are stored in config.py.
+After the user provides the source folder, main.py sends the folder path to scanner.py.
+scanner.py scans the selected folder and retrieves file paths, extensions, and metadata.
+The scanned file information is sent to comparer.py and classifier.py.
+comparer.py compares files using file size and SHA-256 hashing, then returns the identified duplicate groups.
+classifier.py categorizes the scanned files based on their extensions.
+The duplicate information is returned to main.py.
+If duplicates exist, main.py asks the user whether they want to delete, quarantine, or keep the duplicates. The selected preference is stored in config.py.
+main.py provides the file information, duplicate groups, and user preferences to planner.py.
+planner.py generates an operation plan based on the file categories, duplicate information, and user preferences.
+preview.py receives the generated operation plan and displays the proposed folder structure and operations to the user.
+If the user rejects the preview, main.py collects their customization inputs, updates the preferences in config.py, and requests a new operation plan from planner.py. The preview process repeats until the user approves.
+If the user approves, main.py sends the approved operation plan to executor.py.
+executor.py executes the approved operations, including creating folders, moving files, and handling duplicates according to the user's preferences.
+After execution, executor.py sends the execution results, including successful operations and failures, to reporter.py.
+reporter.py displays the final execution report to the user.
+
+Architecture:
+scanner's FileInfo object:
+Frozen = true, attributes :
+(extension and name included)
+path: Path
+size: int
